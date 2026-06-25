@@ -1,0 +1,85 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  admin
+  customer
+}
+
+enum EventStatus {
+  draft
+  published
+  finished
+}
+
+enum RegistrationStatus {
+  registered
+  cancelled
+}
+
+model User {
+  id           Int      @id @default(autoincrement())
+  role         Role
+  name         String
+  email        String   @unique
+  phone        String?
+  address      String?
+  passwordHash String
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  registrations Registration[]
+  checkinsDone  Checkin[]       @relation("checkedInBy")
+}
+
+model Event {
+  id          Int         @id @default(autoincrement())
+  title       String
+  description String?
+  eventDate   DateTime
+  startTime   String
+  endTime     String?
+  location    String
+  mapsUrl     String?
+  capacity    Int
+  status      EventStatus @default(draft)
+  posterUrl   String?
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
+
+  registrations Registration[]
+}
+
+model Registration {
+  id                  Int                @id @default(autoincrement())
+  userId              Int
+  eventId             Int
+  barcodeToken        String             @unique
+  barcodeSentEmail    Boolean            @default(false)
+  barcodeSentWhatsapp Boolean            @default(false)
+  status              RegistrationStatus @default(registered)
+  registeredAt        DateTime           @default(now())
+
+  user    User     @relation(fields: [userId], references: [id])
+  event   Event    @relation(fields: [eventId], references: [id])
+  checkin Checkin?
+
+  @@unique([userId, eventId])
+}
+
+model Checkin {
+  id             Int      @id @default(autoincrement())
+  registrationId Int      @unique
+  checkedInAt    DateTime @default(now())
+  checkedInById  Int
+  createdAt      DateTime @default(now())
+
+  registration Registration @relation(fields: [registrationId], references: [id])
+  checkedInBy  User          @relation("checkedInBy", fields: [checkedInById], references: [id])
+}
